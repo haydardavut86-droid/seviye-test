@@ -81,6 +81,12 @@ footer .ar{font-size:1.25em;color:var(--g)}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;background:var(--gold);border-radius:2px;animation:fall 2.4s linear forwards}
 .confetti i:nth-child(3n){background:var(--g3)}.confetti i:nth-child(3n+1){background:#e8c46a}
+.lvgrid{display:grid;gap:12px;margin-top:18px}
+.lvbtn{appearance:none;display:flex;align-items:center;gap:14px;text-align:start;border:2px solid var(--gold);background:var(--cream2);border-radius:18px;padding:14px 16px;font:inherit;color:inherit;cursor:pointer;box-shadow:0 0 0 3px var(--cream2),0 0 0 4.5px rgba(199,154,59,.4);animation:up .45s both;transition:transform .12s}
+.lvbtn:active{transform:scale(.98)}
+.lvbtn .n{width:42px;height:42px;border-radius:50%;background:var(--g);color:var(--gold);border:2px solid var(--gold);display:grid;place-items:center;font-weight:800;font-size:1.1rem;flex:none}
+.lvbtn .t{flex:1}.lvbtn b{display:block;font-size:1.1rem;color:var(--g)}.lvbtn small{color:#5b6d5f;font-size:.85rem}
+.lvbtn .go{font-size:1.6rem;color:var(--gold2)}.lvbtn .ok{color:var(--g3);font-weight:800;font-size:1.2rem}
 .fade{animation:up .4s both}
 @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
@@ -208,14 +214,23 @@ function head(){return `<header><img class="logo" src="${LOGO}" alt="Şam Şerif
 function foot(){return `<footer>Arapçanın temeli nahiv ve sarftır.<br><span class="ar">أساس اللغة العربية وعمادها النحو والصرف</span><br>Muhammed Davud · <span class="ar">الأستاذ محمد داود</span></footer>`;}
 function home(){
  const st=store.get();
- app.innerHTML=head()+`<div class="fade" style="text-align:center"><h1>Seviyeni Test Et</h1><div class="ar titlear">اختبر نفسك</div><p class="sub">Bir bölüm seç, sorulara cevap ver. Her seviyede 5 soru var; 4 doğru yaparsan bir üst seviyeye geçersin.</p></div><div class="grid">`+
+ app.innerHTML=head()+`<div class="fade" style="text-align:center"><h1>Seviyeni Test Et</h1><div class="ar titlear">اختبر نفسك</div><p class="sub">Önce bir bölüm, sonra seviyeni seç: başlangıç, orta veya ileri. Her seviyede 5 soru var.</p></div><div class="grid">`+
  SECTIONS.map((s,i)=>`<button class="sec" style="animation-delay:${i*90}ms" data-id="${s.id}">${st[s.id]!=null?`<span class="best">${st[s.id]<0?"Başlangıç'a":"En iyi: "+LEVELS[st[s.id]]}</span>`:""}<div class="ic"><span class="ar">${s.icon}</span></div><b>${s.name}</b><div class="ar ar2">${s.ar}</div><small>${s.desc}</small></button>`).join("")+`</div><div class="note">Sonuçta sana uygun kursu ve WhatsApp ile kayıt bağlantısını göstereceğiz.</div>`+foot();
  app.querySelectorAll(".sec").forEach(b=>b.onclick=()=>start(b.dataset.id));
  scrollTo(0,0);
 }
+const LDESC=["Temelden başlıyorum","Biraz biliyorum","İyi biliyorum","Çok ileri düzey"];
 function start(id){
  const sec=SECTIONS.find(s=>s.id==id);
- S={sec,lvl:0,qi:0,score:0,res:[],qs:null,answered:false};
+ const best=store.get()[id];
+ app.innerHTML=head()+`<div class="top"><span class="pill">${sec.name}</span><button class="link" id="back">Geri</button></div><div class="fade" style="text-align:center"><h1>Seviyeni seç</h1><div class="ar titlear" style="font-size:1.8rem">اختر مستواك</div><p class="sub">Hangi seviyeden başlamak istersin? Her seviyede 5 soru var, 4 doğru yaparsan geçersin.</p></div><div class="lvgrid">`+
+ sec.levels.map((_,i)=>`<button class="lvbtn" style="animation-delay:${i*80}ms" data-l="${i}"><span class="n">${i+1}</span><span class="t"><b>${LEVELS[i]}</b><small>${LDESC[i]}</small></span>${best!=null&&best>=i?'<span class="ok">✓</span>':'<span class="go">›</span>'}</button>`).join("")+`</div>`+foot();
+ $("#back").onclick=home;
+ app.querySelectorAll(".lvbtn").forEach(b=>b.onclick=()=>begin(sec,+b.dataset.l));
+ scrollTo(0,0);
+}
+function begin(sec,l){
+ S={sec,lvl:l,st:l,qi:0,score:0,res:[],qs:null,answered:false};
  loadLevel();
 }
 function loadLevel(){
@@ -259,7 +274,7 @@ function levelDone(){
  $("#fin").onclick=result;
  scrollTo(0,0);
 }
-function hi(){let h=-1;S.res.forEach((r,i)=>{if(r&&r.ok&&i==h+1)h=i;});return h;}
+function hi(){let h=-1;S.res.forEach((r,i)=>{if(r&&r.ok)h=i;});if(h<0)h=S.st-1;return h;}
 function course(h){
  const id=S.sec.id;
  if(id=="nahw")return h>=1?COURSES.nahw2:COURSES.nahw;
